@@ -1,6 +1,6 @@
 # FileWatch: File Integrity Monitor
 
-SkillMe Cybersecurity Internship - Week 1 and Week 2 milestones.
+SkillMe Cybersecurity Internship - Week 1, Week 2 and Week 3 milestones.
 
 ## Ethics and law
 Scanning or attacking systems you do not own or have written permission to test is illegal. This tool only monitors my own test folder.
@@ -22,3 +22,25 @@ python -m pytest test_filewatch.py -v
 ```
 
 The 5 pytest tests use temporary folders (`tmp_path`) and cover subfolder walking, baseline JSON saving, no-change checks, added/modified/deleted detection, and hash changes when content changes.
+
+## Week 3 - Continuous Monitoring and Alerts
+`filewatch.py watch` turns the Week 2 checker into a continuous monitor. It
+re-checks the folder every N seconds against the saved baseline, writes every
+change with a timestamp to `filewatch.log` using Python's `logging` module,
+and prints a red `[ALERT]` line in the terminal. Ignore patterns live in
+`filewatch.ini` (one fnmatch pattern per line, e.g. `*.tmp` and `.git`) and
+never trigger alerts. Locked, vanished or permission-denied files are logged
+as `SKIP` and the monitor keeps running. Ctrl+C stops it cleanly with no
+traceback. Stretch goal done: the baseline is HMAC-signed
+(`baseline.json.hmac`, key from the `FILEWATCH_HMAC_KEY` environment
+variable), so tampering with the baseline itself is detected on check/watch.
+
+```
+python filewatch.py baseline test_folder
+python filewatch.py watch test_folder 5
+python -m pytest test_filewatch.py -v
+```
+
+9 pytest tests cover Weeks 2-3: subfolder walking, baseline JSON,
+added/modified/deleted detection, ignore patterns and config, HMAC tamper
+detection, and watch logging that ignores `*.tmp` files.

@@ -44,3 +44,40 @@ python -m pytest test_filewatch.py -v
 9 pytest tests cover Weeks 2-3: subfolder walking, baseline JSON,
 added/modified/deleted detection, ignore patterns and config, HMAC tamper
 detection, and watch logging that ignores `*.tmp` files.
+
+## Week 4 - Integrity Report and Dashboard
+`report.py` parses `filewatch.log` into a table of change events and
+generates a standalone HTML or Markdown integrity report with counts by
+type and an hourly timeline. `dashboard.py` serves the same data as a
+small local web page (standard library only, no Flask/Streamlit install
+needed) showing the latest changes, counts by type and a timeline chart,
+refreshing every 10 seconds. This is where file integrity monitoring fits
+in real defence: it does not stop an attacker, it makes unauthorised
+changes visible quickly so defenders can investigate and recover.
+
+```
+python filewatch.py watch test_folder 5
+python report.py filewatch.log report.html
+python dashboard.py
+```
+
+Then open http://127.0.0.1:5000 in a browser. Screenshots: dashboard with
+recent changes, generated HTML report, and the terminal `[ALERT]` lines.
+
+14 pytest tests cover Weeks 2-4, including log parsing, counts by type
+and hour, HTML/Markdown report generation and dashboard rendering.
+
+### Limitations and how to reduce them
+1. **An attacker who edits the baseline can hide changes.** The HMAC
+   signature detects baseline tampering, but only while the
+   `FILEWATCH_HMAC_KEY` stays secret. Reduce it by keeping the key and a
+   copy of the baseline on a separate system the attacker cannot reach.
+2. **Polling can miss fast changes.** A file created and deleted between
+   two checks is never seen. Reduce it with a shorter interval, or use
+   OS file-system events (inotify / ReadDirectoryChangesW) in real tools.
+3. **The log itself can be edited or deleted.** Anyone with write access
+   can erase evidence. Reduce it by shipping logs to a remote collector
+   (syslog/SIEM) and making local logs append-only.
+4. **It detects, it does not prevent.** FileWatch raises alerts; it does
+   not block writes. Pair it with least-privilege permissions, backups
+   and an incident response process.
